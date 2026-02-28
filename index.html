@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartly Master</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- SortableJS -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <!-- Vanilla-Tilt -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
+    <!-- EmailJS -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0a0c10">
+</head>
+
+<body>
+
+    <div class="background-blobs">
+        <div class="blob shape1"></div>
+        <div class="blob shape2"></div>
+        <div class="blob shape3"></div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="master-layout">
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="logo-area" style="position: relative;">
+                <h1>Cartly <span class="master-badge">LEGEND</span></h1>
+                <button id="theme-toggle" class="btn-icon theme-toggle-btn" title="Toggle Light/Dark Mode">
+                    <ion-icon name="moon-outline"></ion-icon>
+                </button>
+            </div>
+
+            <nav class="side-nav">
+                <button class="nav-btn active" data-view="dashboard">
+                    <ion-icon name="grid-outline"></ion-icon> Dashboard
+                </button>
+                <button class="nav-btn" data-view="analytics">
+                    <ion-icon name="pie-chart-outline"></ion-icon> Analytics
+                </button>
+                <button class="nav-btn" data-view="subscriptions">
+                    <ion-icon name="sync-circle-outline"></ion-icon> Subscriptions
+                </button>
+                <button class="nav-btn" data-view="settings">
+                    <ion-icon name="settings-outline"></ion-icon> Settings & Data
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="set-budget-btn" class="nav-btn" style="color: var(--primary);">
+                    <ion-icon name="wallet-outline"></ion-icon> Set Goal
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+
+            <!-- Header Status Bar -->
+            <header class="top-bar glass-panel">
+                <div style="display: flex; align-items: center; gap: 15px; width: 100%; max-width: 500px;">
+                    <div class="search-container" style="flex: 1;">
+                        <ion-icon name="search-outline"></ion-icon>
+                        <input type="text" id="search-input" placeholder="Search wishlist...">
+                    </div>
+
+                    <button id="voice-btn" class="voice-btn tooltip" title="AI Voice Command: 'Add [Item] for [Price]'">
+                        <ion-icon name="mic-outline"></ion-icon>
+                    </button>
+                    <div id="voice-status" class="voice-status" style="display: none;">Listening...</div>
+                </div>
+
+                <div class="top-stats">
+                    <div class="mini-stat tooltip">
+                        <span class="mini-label">Top Category</span>
+                        <span class="mini-value" id="top-category-widget"
+                            style="font-size: 1rem; color: #ff4757;">-</span>
+                    </div>
+                    <div class="mini-stat tooltip">
+                        <span class="mini-label">Priciest Item</span>
+                        <span class="mini-value" id="priciest-item-widget"
+                            style="font-size: 1rem; color: #1e90ff;">-</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-label">Budget</span>
+                        <span class="mini-value" id="budget-value">∞</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-label">Expense</span>
+                        <span class="mini-value" id="total-cost">₹0</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="progress-bar-container" style="margin-bottom: 2rem;">
+                <div class="progress-bar" id="budget-progress"></div>
+            </div>
+
+            <!-- VIEW: DASHBOARD (Default) -->
+            <div id="view-dashboard" class="app-view active-view">
+
+                <section class="add-item-section">
+                    <form id="item-form" class="glass-form">
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 2;">
+                                <input type="text" id="item-name" placeholder="Product Name" required>
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <select id="item-category" required>
+                                    <option value="" disabled selected>Select Category</option>
+                                    <option value="tech">Tech & Electronics</option>
+                                    <option value="clothing">Clothing & Fashion</option>
+                                    <option value="gaming">Gaming</option>
+                                    <option value="home">Home & Decor</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group half-width">
+                                <input type="number" id="item-price" placeholder="Price (₹)" min="0" required>
+                            </div>
+                            <div class="form-group half-width">
+                                <select id="item-priority" required>
+                                    <option value="must-have">Must Have 🚨</option>
+                                    <option value="nice">Nice to Have 💭</option>
+                                    <option value="wait">Wait for Sale 📉</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group half-width">
+                                <input type="url" id="item-url" placeholder="Link URL" required>
+                            </div>
+                            <div class="form-group half-width">
+                                <input type="file" id="item-image" accept="image/*" title="Upload Image">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group" style="width: 100%;">
+                                <label
+                                    style="display:block; margin-bottom:5px; font-size:0.85rem; color:var(--text-dim);">Target
+                                    Date (Optional)</label>
+                                <input type="date" id="item-date" title="When do you want to buy this?">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary" style="margin-top: 10px;">
+                            <ion-icon name="add-circle-outline"></ion-icon> Add to Wishlist
+                        </button>
+                    </form>
+                </section>
+
+                <section class="wishlist-section">
+                    <div class="section-header">
+                        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                            <h2>Your Items (<span id="total-items">0</span>)</h2>
+                            <select id="sort-items" class="sort-select">
+                                <option value="date-new">Added (Newest)</option>
+                                <option value="price-low">Price (Low-High)</option>
+                                <option value="price-high">Price (High-Low)</option>
+                            </select>
+                        </div>
+                        <div class="filters">
+                            <button class="filter-btn active" data-filter="all">All</button>
+                            <button class="filter-btn" data-filter="tech">Tech</button>
+                            <button class="filter-btn" data-filter="clothing">Fashion</button>
+                            <button class="filter-btn" data-filter="purchased" style="border-color: #2ed573;">Purchased
+                                ✨</button>
+                        </div>
+                    </div>
+
+                    <div class="wishlist-grid" id="wishlist-grid">
+                        <!-- Items injected here -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- VIEW: ANALYTICS -->
+            <div id="view-analytics" class="app-view">
+                <div class="glass-panel" style="padding: 2rem;">
+                    <h2 style="margin-bottom: 2rem; display: flex; align-items: center; gap: 10px;">
+                        <ion-icon name="pie-chart"></ion-icon> Spending Analytics
+                    </h2>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 2rem;">
+                        <div style="flex: 1; min-width: 300px; display: flex; justify-content: center;">
+                            <canvas id="expenseChart" style="max-width: 400px; max-height: 400px;"></canvas>
+                        </div>
+
+                        <div style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 1rem;"
+                            id="category-breakdown">
+                            <!-- Breakdown injected here -->
+                            <p style="color: var(--text-dim);">Add items to see your breakdown.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel" style="padding: 2rem; margin-top: 2rem;">
+                    <h2 style="margin-bottom: 2rem; display: flex; align-items: center; gap: 10px;">
+                        <ion-icon name="bar-chart"></ion-icon> Monthly Spending Log
+                    </h2>
+                    <div style="width: 100%; display: flex; justify-content: center; overflow-x: auto;">
+                        <div style="min-width: 600px; width: 100%;">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SUBSCRIPTIONS -->
+            <div id="view-subscriptions" class="app-view">
+                <div class="glass-panel" style="padding: 2rem;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+                        <h2 style="display: flex; align-items: center; gap: 10px;">
+                            <ion-icon name="sync-circle"></ion-icon> Recurring Subscriptions
+                        </h2>
+                        <div class="mini-stat" style="background: rgba(46, 213, 115, 0.1); border-color: #2ed573;">
+                            <span class="mini-label">Monthly Burn</span>
+                            <span class="mini-value" id="monthly-burn-value" style="color: #2ed573;">₹0</span>
+                        </div>
+                    </div>
+
+                    <form id="sub-form" class="glass-form"
+                        style="margin-bottom: 2rem; background: var(--glass-bg-accent);">
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <div class="form-group" style="flex: 2; min-width: 200px;">
+                                <input type="text" id="sub-name" placeholder="Service (e.g., Netflix)" required>
+                            </div>
+                            <div class="form-group" style="flex: 1; min-width: 150px;">
+                                <input type="number" id="sub-cost" placeholder="Monthly Cost (₹)" min="0" required>
+                            </div>
+                            <button type="submit" class="btn-primary" style="flex: 1; min-width: 150px;">
+                                <ion-icon name="add"></ion-icon> Add Sub
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="wishlist-grid" id="subs-grid">
+                        <!-- Subs injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SETTINGS -->
+            <div id="view-settings" class="app-view">
+                <div class="glass-panel" style="padding: 2rem; max-width: 600px; margin: 0 auto;">
+                    <h2 style="margin-bottom: 2rem; display: flex; align-items: center; gap: 10px;">
+                        <ion-icon name="settings"></ion-icon> Data Portability
+                    </h2>
+
+                    <div class="settings-group">
+                        <h3>Export Data</h3>
+                        <p style="color: #aaa; margin-bottom: 1rem;">Download your wishlist to Excel (CSV) or JSON
+                            formatting.</p>
+                        <div style="display: flex; gap: 1rem;">
+                            <button id="export-csv-btn" class="btn-primary" style="background: #2ed573;">
+                                <ion-icon name="download"></ion-icon> Export CSV
+                            </button>
+                            <button id="export-json-btn" class="btn-primary" style="background: #1e90ff;">
+                                <ion-icon name="code-download"></ion-icon> Export JSON
+                            </button>
+                        </div>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 2rem 0;">
+
+                    <div class="settings-group">
+                        <h3>Import Data</h3>
+                        <p style="color: #aaa; margin-bottom: 1rem;">Restore a previously exported JSON file.</p>
+                        <input type="file" id="import-file" accept=".json" style="margin-bottom: 1rem;">
+                        <button id="import-btn" class="btn-primary" style="background: #ffa502;">
+                            <ion-icon name="push"></ion-icon> Import JSON
+                        </button>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 2rem 0;">
+
+                    <div class="settings-group">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                            <div>
+                                <h3>Currency Display</h3>
+                                <p style="color: var(--text-dim); margin-bottom: 0;">Change the application's default
+                                    currency.</p>
+                            </div>
+                            <select id="currency-selector" style="width: auto; background: var(--input-bg);">
+                                <option value="INR">₹ (INR)</option>
+                                <option value="USD">$ (USD)</option>
+                                <option value="EUR">€ (EUR)</option>
+                                <option value="GBP">£ (GBP)</option>
+                                <option value="JPY">¥ (JPY)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 2rem 0;">
+
+                    <div class="settings-group">
+                        <h3 style="color: #ff4757;">Danger Zone</h3>
+                        <p style="color: var(--text-dim); margin-bottom: 1rem;">Permanently delete all your saved
+                            wishlist items.</p>
+                        <button id="clear-data-btn" class="btn-primary"
+                            style="background: transparent; color: #ff4757; border: 1px solid #ff4757;">
+                            <ion-icon name="trash"></ion-icon> Clear All Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Edit Item Modal -->
+    <div id="edit-modal" class="modal-overlay">
+        <div class="modal-content glass-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2>Edit Item</h2>
+                <button id="close-modal" class="btn-icon" style="font-size: 1.5rem;"><ion-icon
+                        name="close-outline"></ion-icon></button>
+            </div>
+
+            <form id="edit-form" class="glass-form">
+                <input type="hidden" id="edit-id">
+                <div class="form-group">
+                    <label>Product Name</label>
+                    <input type="text" id="edit-name" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group half-width">
+                        <label>Price (₹)</label>
+                        <input type="number" id="edit-price" min="0" required>
+                    </div>
+                    <div class="form-group half-width">
+                        <label>Category</label>
+                        <select id="edit-category" required>
+                            <option value="tech">Tech & Electronics</option>
+                            <option value="clothing">Clothing & Fashion</option>
+                            <option value="gaming">Gaming</option>
+                            <option value="home">Home & Decor</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Link URL</label>
+                    <input type="url" id="edit-url" required>
+                </div>
+                <div class="form-group">
+                    <label>Target Date (Optional)</label>
+                    <input type="date" id="edit-date">
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">
+                    Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
